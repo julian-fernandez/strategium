@@ -1,0 +1,6 @@
+{
+  "source": "Warhammer 40,000 app export (Dogmata gigachad, 2026-11-17): Celestian Insidiants at 120. Wahapedia's 11th-edition page and export say 115 (2026-11-12); its 10th-edition page says 120.",
+  "units": {
+    "Celestian Insidiants": { "points": { "10": 120 } }
+  }
+}

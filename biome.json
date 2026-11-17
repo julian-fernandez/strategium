@@ -1,7 +1,15 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": ["**", "!data", "!dist", "!fixtures/**/*.json", "!pnpm-lock.yaml", "!.vercel"]
+    "includes": [
+      "**",
+      "!data",
+      "!dist",
+      "!fixtures/**/*.json",
+      "!vendor",
+      "!pnpm-lock.yaml",
+      "!.vercel"
+    ]
   },
   "formatter": {
     "indentStyle": "space",

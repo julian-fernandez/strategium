@@ -52,18 +52,15 @@ Paste a list, open a roster file, or paste a Listhammer link (for example
 The hosted site runs on Vercel and deploys on every push to `main`. Each
 deploy runs `pnpm build:vercel`, which:
 
-1. syncs BSData and Wahapedia;
-2. builds the web app and every faction's data as static files;
+1. syncs Wahapedia, and takes BSData from the frozen copy in `vendor/bsdata/`;
+2. builds the web app and every faction's data, overrides included, as static
+   files;
 3. bundles the API (`server/hosted.ts`) into one edge function that answers
    from those files.
 
 Only Listhammer links are fetched live. The data stays as deployed until the
-next deploy, so to pick up new data, redeploy from Vercel's dashboard.
-
-Since GW took BSData down (see below), a build on Vercel can't get the
-datasheets, so deploys from `main` fail and the site stays on its last
-deploy, from 12 November 2026. Building on a machine that has the data and
-uploading the result is the way forward, and isn't set up yet.
+next deploy, so to pick up new data, redeploy from Vercel's dashboard; a
+change to the overrides deploys with its push.
 
 `pnpm build:site` builds the site into `dist/` on its own; add `--no-sync` to
 build from the data already synced.
@@ -315,8 +312,8 @@ browser: Web Worker ─ detect format ─ read list ─ resolve units ─► Arm
 GW's DMCA notice took BSData's repositories down on 12 November 2026, so
 the app stays on BSData's last commit, `f015101` from 11 November
 (`BSDATA_FROZEN` in `shared/config.ts`), and no longer asks BSData for
-updates. A new setup needs that commit's files in `data/cache/bsdata/` from a
-saved copy. Wahapedia is still checked on start and every six hours: anything
+updates. That commit's files are committed in `vendor/bsdata/`, so any
+checkout, Vercel's included, builds from them. Wahapedia is still checked on start and every six hours: anything
 new is synced into `data/cache/`, the previous snapshot is kept, and the app
 shows a "Data updated" banner. Besides the rules text, the app reads
 Wahapedia's wargear options (for full datasheets), points and keywords (for
@@ -324,10 +321,9 @@ the changes report below).
 
 ### Keeping the data current
 
-Changes since BSData froze (points lists, errata, new units) go in private
-overrides, one file per faction in `data/overrides/`, named after its bundle
-(`imperium-adepta-sororitas.json`). They're laid over the compiled data,
-never committed, since they're GW's numbers and text:
+Changes since BSData froze (points lists, errata, new units) go in overrides,
+one file per faction in `overrides/`, named after its bundle
+(`imperium-adepta-sororitas.json`), laid over the compiled data:
 
 ```json
 {

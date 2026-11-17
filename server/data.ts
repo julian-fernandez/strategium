@@ -207,8 +207,8 @@ export function pickFactionCatalogue(names: string[], faction: string): string |
   return partial === -1 ? undefined : names[partial];
 }
 
-/** Private corrections to the frozen data, one file per faction (see shared/overrides.ts). */
-export const OVERRIDES_DIR = path.join(CACHE_DIR, "..", "overrides");
+/** Corrections to the frozen data, one file per faction, committed (see shared/overrides.ts). */
+export const OVERRIDES_DIR = path.resolve(import.meta.dirname, "..", "overrides");
 
 /** One fingerprint for every faction's overrides together, or none when there are none. */
 export async function overridesFingerprint(): Promise<string | undefined> {
@@ -235,7 +235,7 @@ async function readOverrides(
   const text = await readFile(file, "utf8");
   const parsed = overridesSchema.safeParse(JSON.parse(text));
   if (!parsed.success) {
-    throw new Error(`data/overrides/${name}.json isn't valid: ${parsed.error.message}`);
+    throw new Error(`overrides/${name}.json isn't valid: ${parsed.error.message}`);
   }
   return {
     data: parsed.data,

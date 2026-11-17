@@ -203,7 +203,7 @@ export const factionBundleSchema = z.object({
   sources: z.object({
     bsdataSha: z.string(),
     wahapediaUpdate: z.string(),
-    /** A fingerprint of the private overrides laid over the data, when there are any. */
+    /** A fingerprint of the overrides laid over the data, when there are any. */
     overrides: z.string().optional(),
   }),
   /** Units by normalized name. */

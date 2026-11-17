@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { BSDATA_FROZEN } from "../shared/config";
 import {
   fetchBsdataCatalogue,
   fetchBsdataCatalogueNames,
@@ -103,8 +104,25 @@ export async function readWahapediaFile(
   return readFile(wahapediaFilePath(snapshot, file), "utf8");
 }
 
+/**
+ * The frozen BSData commit's files, committed with the code, since BSData's
+ * repository is gone (see BSDATA_FROZEN): any machine can build from them.
+ */
+export const FROZEN_BSDATA_DIR = path.resolve(import.meta.dirname, "..", "vendor", "bsdata");
+
+/** Where a commit's files are: the committed copy for the frozen commit, else the cache. */
+function bsdataDir(sha: string): string {
+  const frozen = path.join(FROZEN_BSDATA_DIR, sha);
+  return sha === BSDATA_FROZEN && existsSync(frozen) ? frozen : path.join(BSDATA_DIR, sha);
+}
+
+/** Whether this checkout has the frozen commit's files. */
+export function hasFrozenBsdata(): boolean {
+  return Boolean(BSDATA_FROZEN && existsSync(path.join(FROZEN_BSDATA_DIR, BSDATA_FROZEN)));
+}
+
 export async function getBsdataCatalogueNames(sha: string): Promise<string[]> {
-  const cached = path.join(BSDATA_DIR, sha, "_catalogues.json");
+  const cached = path.join(bsdataDir(sha), "_catalogues.json");
   if (existsSync(cached)) return JSON.parse(await readFile(cached, "utf8")) as string[];
   const names = await fetchBsdataCatalogueNames(sha);
   await mkdir(path.dirname(cached), { recursive: true });
@@ -113,7 +131,7 @@ export async function getBsdataCatalogueNames(sha: string): Promise<string[]> {
 }
 
 export async function getBsdataCatalogue(sha: string, name: string): Promise<unknown> {
-  const cached = path.join(BSDATA_DIR, sha, `${name}.json`);
+  const cached = path.join(bsdataDir(sha), `${name}.json`);
   if (!existsSync(cached)) {
     const text = await fetchBsdataCatalogue(sha, name);
     await mkdir(path.dirname(cached), { recursive: true });
@@ -124,7 +142,7 @@ export async function getBsdataCatalogue(sha: string, name: string): Promise<unk
 
 /** Catalogues already downloaded for a commit, so a new commit can prefetch the same ones. */
 export async function cachedBsdataCatalogues(sha: string): Promise<string[]> {
-  const dir = path.join(BSDATA_DIR, sha);
+  const dir = bsdataDir(sha);
   if (!existsSync(dir)) return [];
   return (await readdir(dir))
     .filter((file) => file.endsWith(".json") && !file.startsWith("_"))

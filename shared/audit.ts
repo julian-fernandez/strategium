@@ -29,7 +29,7 @@ export type DataHealth = {
   compilerVersion: number;
   bsdataSha?: string;
   wahapediaUpdate?: string;
-  /** A fingerprint of the private overrides it read, when there were any. */
+  /** A fingerprint of the overrides it read, when there were any. */
   overrides?: string;
   factions: number;
   units: number;

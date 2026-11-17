@@ -1,6 +1,6 @@
 node_modules/
 dist/
-# Synced data, private overrides and drift reports: GW content, never committed.
+# Synced data and drift reports. The frozen BSData (vendor/) and overrides are committed.
 data/
 .vercel/
 *.log

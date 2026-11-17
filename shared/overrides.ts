@@ -10,9 +10,9 @@ import {
 } from "./bundle";
 
 /**
- * Corrections laid over the compiled data, kept private (data/overrides/, never
- * committed): since GW's takedown of BSData its data is frozen at 11 November
- * 2026, so later points changes, errata and new units come in this way.
+ * Corrections laid over the compiled data, in overrides/: since GW's takedown
+ * of BSData its data is frozen at 11 November 2026, so later points changes,
+ * errata and new units come in this way.
  * One file per faction, named after its bundle ("imperium-adepta-sororitas.json").
  *
  *   {

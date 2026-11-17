@@ -1,8 +1,9 @@
-import { BSDATA_FROZEN } from "../shared/config";
+import { BSDATA_FROZEN, BSDATA_FROZEN_DATE } from "../shared/config";
 import { fetchBsdataHead, fetchWahapediaLastUpdate } from "./sources";
 import {
   cachedBsdataCatalogues,
   getBsdataCatalogue,
+  hasFrozenBsdata,
   type Meta,
   pinBsdataCommit,
   readMeta,
@@ -58,9 +59,20 @@ async function run(): Promise<Meta> {
   // BSData stays on its frozen commit, which is never replaced or pruned.
   await attempt("BSData", async () => {
     if (BSDATA_FROZEN) {
-      if (meta.bsdata?.sha !== BSDATA_FROZEN) {
-        throw new Error(`frozen at ${BSDATA_FROZEN.slice(0, 7)}, which isn't in the cache`);
+      if (meta.bsdata?.sha === BSDATA_FROZEN) return;
+      // A fresh checkout (a Vercel build) takes the committed copy as its BSData.
+      if (!hasFrozenBsdata()) {
+        throw new Error(`frozen at ${BSDATA_FROZEN.slice(0, 7)}, which isn't in vendor/bsdata/`);
       }
+      meta = {
+        ...meta,
+        bsdata: {
+          sha: BSDATA_FROZEN,
+          date: BSDATA_FROZEN_DATE,
+          syncedAt: new Date().toISOString(),
+        },
+      };
+      changed = true;
       return;
     }
     const head = await fetchBsdataHead();

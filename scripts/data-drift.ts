@@ -1,10 +1,10 @@
 /**
- * Where our data (BSData frozen on 11 November 2026, plus data/overrides) and
+ * Where our data (BSData frozen on 11 November 2026, plus overrides/) and
  * Wahapedia today disagree: points by squad size, later copies, option costs,
  * stat lines, weapon numbers and keywords, unit keywords, enhancement costs,
  * and Wahapedia datasheets we have no unit for. Each unit gets the overrides
  * that would bring it in line, ready to check and copy into
- * data/overrides/<faction>.json. Writes data/drift/report.md (never committed:
+ * overrides/<faction>.json. Writes data/drift/report.md (never committed:
  * it quotes GW's numbers). Needs synced data, not `pnpm dev`.
  *
  *   pnpm data-drift                       every faction
