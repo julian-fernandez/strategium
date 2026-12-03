@@ -4,7 +4,7 @@ import type { Army } from "../../../shared/types";
 import { FitToWidth } from "../ui/FitToWidth";
 import type { Cover } from "../ui/useCover";
 import { ArmyRulesCard } from "./ArmyRulesCard";
-import { boundEdge, CardFrame, type Edges, type PadEdge } from "./bindingPad";
+import { CardFrame, type Edges, type PadEdge } from "./bindingPad";
 import { CoverCard } from "./CoverCard";
 import { DatasheetCard, WargearCard } from "./DatasheetCard";
 import { GlossaryCard } from "./GlossaryCard";
@@ -16,6 +16,7 @@ import {
   type Paper,
   type PaperSide,
   type Squeeze,
+  slotEdges,
 } from "./printOrder";
 import { StratagemCard } from "./StratagemCard";
 import { type CardTheme, themeFor } from "./themes";
@@ -39,6 +40,7 @@ export function Deck({
   onSpill,
   onWargearSpill,
   eager = false,
+  mono = false,
 }: {
   army: Army;
   pages: DeckPage[];
@@ -54,6 +56,8 @@ export function Deck({
   onSpill: (kind: keyof Squeeze) => void;
   /** A unit's wargear page that doesn't fit even at its smallest type: it needs another page. */
   onWargearSpill: (unitId: string) => void;
+  /** Printer friendly: every card black on white (see `.ink-mono` in styles.css). */
+  mono?: boolean;
   /** Render every sheet at once, as for printing straight away, rather than a few at a time. */
   eager?: boolean;
 }) {
@@ -91,7 +95,7 @@ export function Deck({
     paper,
     cover,
   };
-  const sheets = impose(pages, { duplex, paper, binding });
+  const sheets = impose(pages, { duplex, paper });
 
   // A long deck renders a few sheets at a time, letting the page paint in between: each card
   // fits its text as it mounts, and all of them at once froze the page. Printing needs every
@@ -116,7 +120,10 @@ export function Deck({
 
   return (
     <div
-      className="flex flex-col items-center gap-8 print:gap-0"
+      // Printer friendly rules the bars and bands, which takes a little room: the cards are
+      // drawn afresh, so each fits its text again.
+      key={mono ? "mono" : "colour"}
+      className={`flex flex-col items-center gap-8 print:gap-0 ${mono ? "ink-mono" : ""}`}
       data-deck-complete={complete ? "" : undefined}
     >
       {/* The page size the browser prints to: A5 landscape is the stylesheet's own. */}
@@ -222,6 +229,7 @@ function Face({
 }: { side: PaperSide; visible: boolean; back?: boolean } & Faces) {
   // Two A5 pages to an A4 sheet: each takes half of its 297 mm.
   const height = paper === "a4" ? 148.5 : 148;
+  const edges = slotEdges(faces.binding, paper, back);
   return (
     <div
       aria-hidden={!visible}
@@ -235,7 +243,7 @@ function Face({
           key={index}
           page={page}
           height={height}
-          back={back}
+          edge={edges[index]}
           paper={paper}
           {...faces}
         />
@@ -248,17 +256,15 @@ function Face({
 function Page({
   page,
   height,
-  back,
+  edge,
   army,
   numbers,
   theme,
   fontsReady,
   sharedFor,
   onWargearSpill,
-  binding,
   cover,
-}: { page?: DeckPage; height: number; back: boolean } & Faces) {
-  const edge = boundEdge(binding, back);
+}: { page?: DeckPage; height: number; edge?: PadEdge } & Faces) {
   // A full card reaches past its 200 × 135 mm to the page's edges all round.
   const bleed: Edges = { left: 5, right: 5, top: (height - 135) / 2, bottom: (height - 135) / 2 };
   return (

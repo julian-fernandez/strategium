@@ -7,6 +7,7 @@ import {
   type DeckPage,
   impose,
   paginate,
+  slotEdges,
   splitSections,
   wargearParts,
 } from "./printOrder";
@@ -242,46 +243,90 @@ describe("paginate", () => {
 
 describe("impose", () => {
   const page = (key: string) => ({ kind: "blank", key }) as DeckPage;
-  const four = ["1f", "1b", "2f", "2b", "3f", "3b"].map(page);
+  const five = ["1", "2", "3", "4", "5"].map(page);
   const keys = (side?: (DeckPage | undefined)[]) => side?.map((p) => p?.key ?? "-");
 
-  it("puts one page on each side of an A5 sheet", () => {
-    const sheets = impose(four, { duplex: true, paper: "a5", binding: "none" });
+  it("puts one page on each side of an A5 sheet, its back behind it", () => {
+    const sheets = impose(five.slice(0, 4), { duplex: true, paper: "a5" });
     expect(sheets.map((s) => [keys(s.front), keys(s.back)])).toEqual([
-      [["1f"], ["1b"]],
-      [["2f"], ["2b"]],
-      [["3f"], ["3b"]],
+      [["1"], ["2"]],
+      [["3"], ["4"]],
     ]);
   });
 
-  it("stacks two A5 sheets on each A4 sheet, each back right behind its front", () => {
-    const sheets = impose(four, { duplex: true, paper: "a4", binding: "left" });
+  it("runs cards on two to an A4 side, four to a sheet double-sided", () => {
+    const sheets = impose(five, { duplex: true, paper: "a4" });
     expect(sheets.map((s) => [keys(s.front), keys(s.back)])).toEqual([
       [
-        ["1f", "2f"],
-        ["1b", "2b"],
+        ["1", "2"],
+        ["3", "4"],
       ],
-      [
-        ["3f", "-"],
-        ["3b", "-"],
-      ],
+      [["5", "-"], undefined],
     ]);
   });
 
-  it("swaps an A4 sheet's backs when it turns over its short edge, for a top binding", () => {
-    const sheets = impose(four, { duplex: true, paper: "a4", binding: "top" });
-    expect(keys(sheets[0]?.back)).toEqual(["2b", "1b"]);
-    expect(keys(sheets[1]?.back)).toEqual(["-", "3b"]);
-  });
-
-  it("fills A4 sides in order single-sided", () => {
-    const sheets = impose(four, { duplex: false, paper: "a4", binding: "none" });
+  it("gives each A4 side a sheet of its own single-sided", () => {
+    const sheets = impose(five, { duplex: false, paper: "a4" });
     expect(sheets.map((s) => keys(s.front))).toEqual([
-      ["1f", "1b"],
-      ["2f", "2b"],
-      ["3f", "3b"],
+      ["1", "2"],
+      ["3", "4"],
+      ["5", "-"],
     ]);
     expect(sheets.every((s) => s.back === undefined)).toBe(true);
+  });
+});
+
+describe("slotEdges", () => {
+  it("binds both halves of an A4 side on the left, and only the top one at the top", () => {
+    expect(slotEdges("left", "a4", false)).toEqual(["left", "left"]);
+    expect(slotEdges("left", "a4", true)).toEqual(["right", "right"]);
+    expect(slotEdges("top", "a4", false)).toEqual(["top", undefined]);
+    // The sheet turns over its short edge, so a back's bound edge is its bottom.
+    expect(slotEdges("top", "a4", true)).toEqual([undefined, "bottom"]);
+    expect(slotEdges("left", "a5", true)).toEqual(["right"]);
+  });
+});
+
+describe("A4", () => {
+  const A4: DeckOptions = { ...UNITS_ONLY, paper: "a4" };
+
+  it("puts a unit and its leader on one page, with no blank backs", () => {
+    // The Zephyrim on top, the Canoness under them, then the rest two to a page.
+    expect(kinds(A4).slice(0, 4)).toEqual([
+      "datasheet:u2",
+      "datasheet:u1",
+      "datasheet:u3",
+      "datasheet:u4",
+    ]);
+    expect(kinds(A4)).not.toContain("blank:");
+  });
+
+  it("moves a later unit up to fill the half before a unit with a leader", () => {
+    const servitorFirst = {
+      ...army,
+      units: [army.units[3], army.units[1], army.units[0], army.units[2]],
+    } as Army;
+    const pages = buildDeck(servitorFirst, A4).map(
+      (p) => `${p.kind}:${"unit" in p ? p.unit.id : ""}`,
+    );
+    // The Servitor takes the top half; the Mortifiers move up beside it, so the Zephyrim
+    // and the Canoness share the next page.
+    expect(pages.slice(0, 4)).toEqual([
+      "datasheet:u4",
+      "datasheet:u3",
+      "datasheet:u2",
+      "datasheet:u1",
+    ]);
+  });
+
+  it("leaves the half blank when no unit can move up", () => {
+    const pair = { ...army, units: [army.units[3], army.units[1], army.units[0]] } as Army;
+    const pages = buildDeck(pair, A4).map((p) => `${p.kind}:${"unit" in p ? p.unit.id : ""}`);
+    expect(pages.slice(0, 4)).toEqual(["datasheet:u4", "blank:", "datasheet:u2", "datasheet:u1"]);
+  });
+
+  it("keeps each character on its own when leaders print on their own cards", () => {
+    expect(kinds({ ...A4, leaders: "own" }).slice(0, 2)).toEqual(["datasheet:u1", "datasheet:u2"]);
   });
 });
 

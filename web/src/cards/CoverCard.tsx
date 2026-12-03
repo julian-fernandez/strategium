@@ -86,6 +86,7 @@ export function CoverCard({
         style={background}
       >
         <img
+          data-ink="cover-image"
           src={shown}
           alt=""
           onError={() => setBroken(shown)}
@@ -135,6 +136,7 @@ export function CoverCard({
         </div>
       </div>
       <footer
+        data-ink="footer"
         className="flex shrink-0 items-center justify-between gap-[4mm] bg-card-footer font-condensed text-[7.5pt] uppercase"
         style={{
           height: `${12 + pad.bottom}mm`,

@@ -63,6 +63,7 @@ export function CardShell({
     >
       {/* Grows past 38 mm only for a unit with more stat lines than fit; the body gives way. */}
       <header
+        data-ink="band"
         className="relative flex shrink-0 overflow-hidden text-white"
         style={{
           backgroundColor: theme.header,
@@ -84,6 +85,7 @@ export function CardShell({
         {children}
       </div>
       <footer
+        data-ink="footer"
         className="flex shrink-0 items-center gap-[3mm] bg-card-footer font-condensed text-[6.5pt] uppercase text-white"
         style={{
           height: `${9 + pad.bottom}mm`,
@@ -99,6 +101,7 @@ export function CardShell({
           ) : null}
         </p>
         <span
+          data-ink="box"
           className="flex h-[6mm] w-[6mm] rotate-45 items-center justify-center border border-white/60"
           style={{ backgroundColor: theme.header }}
         >
@@ -116,7 +119,10 @@ export function CardShell({
 /** "#2" after the unit name, in the same white box as the stats so it reads across the table. */
 export function UnitNumber({ value }: { value: number }) {
   return (
-    <span className="ml-[2mm] inline-flex h-[0.95em] items-center rounded-[1mm] bg-white px-[1.2mm] align-[0.05em] text-[0.8em] text-[#2b2b29]">
+    <span
+      data-ink="box"
+      className="ml-[2mm] inline-flex h-[0.95em] items-center rounded-[1mm] bg-white px-[1.2mm] align-[0.05em] text-[0.8em] text-[#2b2b29]"
+    >
       #{value}
     </span>
   );
@@ -159,7 +165,10 @@ export function DatasheetCard({
             {/* Three stat lines at full size would push the name out of the band. */}
             <StatBadges stats={sheet.stats} size={sheet.stats.length > 2 ? "small" : "full"} />
           </div>
-          <div className="pointer-events-none absolute left-[96mm] top-0 flex h-full w-[42mm] items-center justify-center text-white/25">
+          <div
+            data-ink="watermark"
+            className="pointer-events-none absolute left-[96mm] top-0 flex h-full w-[42mm] items-center justify-center text-white/25"
+          >
             <Emblem className="h-[26mm] w-[26mm]" />
           </div>
           <p
@@ -287,7 +296,10 @@ export function WargearCard({
               {number ? <UnitNumber value={number} /> : null}
             </h2>
           </div>
-          <Emblem className="mr-[8mm] h-[24mm] w-[24mm] shrink-0 self-center text-white/25" />
+          <Emblem
+            watermark
+            className="mr-[8mm] h-[24mm] w-[24mm] shrink-0 self-center text-white/25"
+          />
         </>
       }
     >

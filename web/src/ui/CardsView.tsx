@@ -41,9 +41,14 @@ const OPTIONS: { key: Toggle; label: string; hint: string }[] = [
     hint: "After each unit's card, a wargear page: every other weapon it could take, and its wargear options.",
   },
   {
+    key: "printerFriendly",
+    label: "Printer friendly",
+    hint: "Black on white, with no colour, dark backgrounds or fades, to save ink.",
+  },
+  {
     key: "cover",
     label: "Cover",
-    hint: "A first page with the faction, and the list's name, a message and an image if you like. The army rules print on its back.",
+    hint: "A first page with the faction, and the list's name, a message and an image if you like. The army rules come right after it.",
   },
   {
     key: "armyRules",
@@ -86,12 +91,25 @@ const BINDINGS: { value: Binding; label: string; hint: string }[] = [
   { value: "top", label: "Top", hint: "" },
 ];
 
+const A4_LEADERS: { value: LeaderPlacement; label: string; hint: string }[] = [
+  {
+    value: "own",
+    label: "Own card",
+    hint: "Each character prints on its own card, in list order.",
+  },
+  {
+    value: "back",
+    label: "Same page",
+    hint: "A unit and its leader share an A4 page whenever they can.",
+  },
+];
+
 const PAPERS: { value: Paper; label: string; hint: string }[] = [
   { value: "a5", label: "A5", hint: "One card to each A5 sheet." },
   {
     value: "a4",
     label: "A4 ×2",
-    hint: "Two A5 cards to each A4 sheet, one above the other, to cut in half.",
+    hint: "Two cards to each A4 page, one above the other: four to a sheet double-sided.",
   },
 ];
 
@@ -199,12 +217,17 @@ export function CardsView({
   // of A5 landscape and the long edge of A4 portrait are the same, upright one.
   const upright = options.paper === "a4" ? "long" : "short";
   const across = options.paper === "a4" ? "short" : "long";
+  // On A4 the cards run on, two to a side, rather than each having a back.
+  const duplexHint =
+    options.paper === "a4"
+      ? "Cards print on both sides of each A4 sheet, four to a sheet."
+      : "Every card gets a back, so each stays on its own sheet.";
   const hintFor = (option: (typeof OPTIONS)[number]): string =>
     option.key !== "duplex"
       ? option.hint
       : options.binding === "top"
-        ? `${option.hint} Flip on the ${across} edge, for a top binding.`
-        : `${option.hint} Flip on the ${upright} edge.`;
+        ? `${duplexHint} Flip on the ${across} edge, for a top binding.`
+        : `${duplexHint} Flip on the ${upright} edge.`;
 
   const deck = {
     army,
@@ -217,6 +240,7 @@ export function CardsView({
     fontsReady,
     onSpill,
     onWargearSpill,
+    mono: options.printerFriendly,
   };
 
   return (
@@ -243,16 +267,26 @@ export function CardsView({
             </span>
           </button>
         ))}
-        <ChoiceTile
-          label="Leaders"
-          choices={LEADERS}
-          value={options.leaders}
-          onChoose={(leaders) => onOptions({ ...options, leaders })}
-          // Facing pages only exist double-sided; single-sided, a leader follows its unit.
-          unavailable={(value) =>
-            value === "facing" && !options.duplex ? "Needs double-sided printing." : undefined
-          }
-        />
+        {options.paper === "a4" ? (
+          // On A4 a unit and its leader share a page, so there's no back or facing page to pick.
+          <ChoiceTile
+            label="Leaders"
+            choices={A4_LEADERS}
+            value={options.leaders === "own" ? "own" : "back"}
+            onChoose={(leaders) => onOptions({ ...options, leaders })}
+          />
+        ) : (
+          <ChoiceTile
+            label="Leaders"
+            choices={LEADERS}
+            value={options.leaders}
+            onChoose={(leaders) => onOptions({ ...options, leaders })}
+            // Facing pages only exist double-sided; single-sided, a leader follows its unit.
+            unavailable={(value) =>
+              value === "facing" && !options.duplex ? "Needs double-sided printing." : undefined
+            }
+          />
+        )}
         <ChoiceTile
           label="Binding margin"
           choices={BINDINGS}

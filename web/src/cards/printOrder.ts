@@ -7,6 +7,7 @@ import type {
   Stratagem,
   WeaponRow,
 } from "../../../shared/types";
+import { boundEdge, type PadEdge } from "./bindingPad";
 
 export type DeckOptions = {
   /** Where a unit's leaders and supports print: see LeaderPlacement. */
@@ -24,6 +25,8 @@ export type DeckOptions = {
    * weapon it could take and its wargear options, as on the back of the official cards.
    */
   fullDatasheets: boolean;
+  /** Black on white: no colour bands, dark backgrounds, hatching or fades, to save ink. */
+  printerFriendly: boolean;
   /** A first card with the army rule, the detachment rules and the enhancements taken. */
   armyRules: boolean;
   /** Reference pages at the end with every core ability and weapon keyword the cards name. */
@@ -55,6 +58,7 @@ export const DEFAULT_DECK_OPTIONS: DeckOptions = {
   numberDuplicates: true,
   cover: false,
   fullDatasheets: false,
+  printerFriendly: false,
   armyRules: true,
   glossary: true,
   binding: "none",
@@ -115,13 +119,15 @@ export function buildDeck(
   const groupFor = (unit: Datasheet): AttachedGroup | undefined =>
     army.groups.find((group) => group.bodyguardId === unit.id && group.characterIds.length > 0);
   const grouped = options.leaders !== "own";
-  const facing = options.leaders === "facing" && options.duplex;
+  // A4 runs cards on continuously, two to a page: no card has a back of its own.
+  const a4 = options.paper === "a4";
+  const facing = options.leaders === "facing" && options.duplex && !a4;
   const onBack = new Set(
     grouped ? army.groups.filter((g) => g.bodyguardId).flatMap((g) => g.characterIds) : [],
   );
 
   const pushBlank = (key: string) => {
-    if (options.duplex) pages.push({ kind: "blank", key: `blank-${key}` });
+    if (options.duplex && !a4) pages.push({ kind: "blank", key: `blank-${key}` });
   };
 
   if (options.cover) pages.push({ kind: "cover", key: "cover" });
@@ -139,43 +145,69 @@ export function buildDeck(
     pushBlank("cover");
   }
 
-  for (const unit of army.units) {
-    if (onBack.has(unit.id)) continue;
-    const group = grouped ? groupFor(unit) : undefined;
-    const characters = (group?.characterIds ?? [])
-      .map((id) => byId.get(id))
-      .filter((c): c is Datasheet => Boolean(c));
-
-    // Facing: the unit goes on a back, a left-hand page, so its first leader on the next
-    // front faces it. It takes the blank back before it if there is one, else a front stays
-    // blank. Further leaders follow on the back of the first.
-    if (facing && characters.length && pages.length % 2 === 0) {
-      if (pages.at(-1)?.kind === "blank") pages.pop();
-      else pushBlank(`before-${unit.id}`);
-    }
-    pages.push({ kind: "datasheet", key: unit.id, unit });
-    for (const character of characters) {
-      pages.push({ kind: "datasheet", key: character.id, unit: character });
-    }
-    // Full datasheets: the wargear pages come after the unit and its leaders, so a unit on
-    // its own has its wargear on its back, and facing cards have theirs facing on the next spread.
-    if (options.fullDatasheets) {
-      for (const sheet of [unit, ...characters]) {
-        const parts = wargearParts(sheet, wargearExtra[sheet.id] ?? 0);
-        parts.forEach((items, index) => {
-          pages.push({
-            kind: "wargear",
-            key: `wargear-${sheet.id}-${index}`,
-            unit: sheet,
-            items,
-            part: index + 1,
-            parts: parts.length,
+  // Each unit with the leaders that join it, and their wargear pages (full datasheets):
+  // the wargear after the unit and its leaders, so a unit on its own has its wargear on its
+  // back, and facing cards have theirs facing on the next spread.
+  const blocks = army.units
+    .filter((unit) => !onBack.has(unit.id))
+    .map((unit) => {
+      const group = grouped ? groupFor(unit) : undefined;
+      const characters = (group?.characterIds ?? [])
+        .map((id) => byId.get(id))
+        .filter((c): c is Datasheet => Boolean(c));
+      const block: DeckPage[] = [unit, ...characters].map((sheet) => ({
+        kind: "datasheet",
+        key: sheet.id,
+        unit: sheet,
+      }));
+      if (options.fullDatasheets) {
+        for (const sheet of [unit, ...characters]) {
+          const parts = wargearParts(sheet, wargearExtra[sheet.id] ?? 0);
+          parts.forEach((items, index) => {
+            block.push({
+              kind: "wargear",
+              key: `wargear-${sheet.id}-${index}`,
+              unit: sheet,
+              items,
+              part: index + 1,
+              parts: parts.length,
+            });
           });
-        });
+        }
       }
+      return { unit, led: characters.length > 0, pages: block };
+    });
+
+  if (a4) {
+    // A4: a unit and its leader share a page, the unit on top. When the unit would start at
+    // the bottom of a page, a later unit that fills an odd number of halves moves up to take
+    // that half; failing that, it stays blank.
+    for (let i = 0; i < blocks.length; i++) {
+      const block = blocks[i];
+      if (!block) continue;
+      if (block.led && pages.length % 2) {
+        const filler = blocks.findIndex(
+          (other, j) => j > i && !other.led && other.pages.length % 2 === 1,
+        );
+        const [moved] = filler >= 0 ? blocks.splice(filler, 1) : [];
+        if (moved) pages.push(...moved.pages);
+        else pages.push({ kind: "blank", key: `blank-before-${block.unit.id}` });
+      }
+      pages.push(...block.pages);
     }
-    // Double-sided, a unit ends on a back so the next unit starts on a front.
-    if (pages.length % 2) pushBlank(unit.id);
+  } else {
+    for (const { unit, led, pages: block } of blocks) {
+      // Facing: the unit goes on a back, a left-hand page, so its first leader on the next
+      // front faces it. It takes the blank back before it if there is one, else a front stays
+      // blank. Further leaders follow on the back of the first.
+      if (facing && led && pages.length % 2 === 0) {
+        if (pages.at(-1)?.kind === "blank") pages.pop();
+        else pushBlank(`before-${unit.id}`);
+      }
+      pages.push(...block);
+      // Double-sided, a unit ends on a back so the next unit starts on a front.
+      if (pages.length % 2) pushBlank(unit.id);
+    }
   }
 
   if (options.stratagems) {
@@ -267,38 +299,40 @@ export type PaperSide = (DeckPage | undefined)[];
 export type PaperSheet = { front: PaperSide; back?: PaperSide };
 
 /**
- * The deck on paper. A5: one page a side. A4: two A5 pages a side, top and
- * bottom, for cutting in half. Double-sided, each A5 page's back prints right
- * behind it: turned over its long edge (no binding, or a left one), an A4
- * sheet keeps each back at the same height; turned over its short edge (a top
- * binding), the two backs swap.
+ * The deck on paper. A5: one page a side, double-sided each page's back behind
+ * it. A4: the cards run on two to a side, top then bottom, and double-sided the
+ * next two on its back, four to a sheet.
  */
 export function impose(
   pages: DeckPage[],
-  { duplex, paper, binding }: Pick<DeckOptions, "duplex" | "paper" | "binding">,
+  { duplex, paper }: Pick<DeckOptions, "duplex" | "paper">,
 ): PaperSheet[] {
-  const a5: { front?: DeckPage; back?: DeckPage }[] = [];
-  for (let i = 0; i < pages.length; i += duplex ? 2 : 1) {
-    a5.push({ front: pages[i], back: duplex ? pages[i + 1] : undefined });
-  }
-  if (paper === "a5") {
-    return a5.map((sheet) => ({
-      front: [sheet.front],
-      back: sheet.back ? [sheet.back] : undefined,
-    }));
-  }
+  const perSide = paper === "a4" ? 2 : 1;
+  const sides: PaperSide[] = [];
+  for (let i = 0; i < pages.length; i += perSide) sides.push(pages.slice(i, i + perSide));
+  const last = sides.at(-1);
+  if (last && last.length < perSide) last.push(undefined);
   const sheets: PaperSheet[] = [];
-  for (let i = 0; i < a5.length; i += 2) {
-    const top = a5[i];
-    const bottom = a5[i + 1];
-    const front = [top?.front, bottom?.front];
-    const backs = [top?.back, bottom?.back];
-    sheets.push({
-      front,
-      back: !duplex ? undefined : binding === "top" ? [backs[1], backs[0]] : backs,
-    });
+  for (let i = 0; i < sides.length; i += duplex ? 2 : 1) {
+    const front = sides[i] ?? [];
+    const back = duplex ? sides[i + 1] : undefined;
+    sheets.push({ front, back: back?.some(Boolean) ? back : undefined });
   }
   return sheets;
+}
+
+/**
+ * Which edge of each page on a side faces the binding. On A5 it's the side's:
+ * a back's is across from its front's, since the sheet turns over it. On A4 a
+ * left binding binds both halves, a top one only the half along the top: the
+ * top half of a front, and the bottom half of a back, which the sheet turns
+ * over its short edge to reach.
+ */
+export function slotEdges(binding: Binding, paper: Paper, back: boolean): (PadEdge | undefined)[] {
+  if (binding === "none") return paper === "a4" ? [undefined, undefined] : [undefined];
+  if (paper === "a5") return [boundEdge(binding, back)];
+  if (binding === "left") return back ? ["right", "right"] : ["left", "left"];
+  return back ? [undefined, "bottom"] : ["top", undefined];
 }
 
 export function armyRulesSections(army: Army): RulesSection[] {

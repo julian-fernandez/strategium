@@ -68,7 +68,7 @@ build from the data already synced.
 ## Printing
 
 A list opens on the Cards tab, which shows the deck as it will print: A5
-landscape, one card per page, or two to an A4 sheet. Each card fills its page, with nothing white
+landscape, one card per page, or two to an A4 page. Each card fills its page, with nothing white
 around it: the card is laid out at the official 200 × 135 mm, and its colours
 run on to the paper's edges, 5 mm at the sides and 6.5 mm at the top and
 bottom. On a stratagem page the four cards reach the edges the same way, with
@@ -77,18 +77,19 @@ can't print to the edge leaves a thin unprinted border, but no text sits there.
 Printed double-sided, each sheet is one card with its back. On screen, each
 sheet has a flip button to show its back. The options, with their defaults:
 
-| Option          | What it does                                                                                               |
-| --------------- | ---------------------------------------------------------------------------------------------------------- |
-| Leaders         | Own card, On the back (the default) or Facing: where a character's datasheet prints. See below.            |
-| Double-sided    | Every card gets a back, so each stays on its own sheet. Flip on the short edge (A5) or long edge (A4).     |
-| Stratagem deck  | Four stratagem cards per page, after the datasheets. Its pages back onto each other.                       |
-| Full datasheets | Off by default: a wargear page after each unit's card, with everything else it could take. See below.      |
-| Cover           | Off by default: a first page with the faction and your list's details, the army rules on its back.         |
-| Army rules card | The army rule, detachment rules and enhancements taken, on the first card.                                 |
-| Rules reference | Every core ability and weapon keyword the cards name, in full, at the end. Its pages back onto each other. |
-| Number repeats  | Units that share a name become #1, #2, #3, easy to call out mid-game.                                      |
-| Binding margin  | None (the default), Left or Top: room for a spiral or rings on that edge. See below.                       |
-| Paper           | A5 (the default), or A4 with two A5 cards to each sheet, to cut in half. See below.                        |
+| Option           | What it does                                                                                               |
+| ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| Leaders          | Own card, On the back (the default) or Facing: where a character's datasheet prints. See below.            |
+| Double-sided     | Every card gets a back, so each stays on its own sheet. Flip on the short edge (A5) or long edge (A4).     |
+| Stratagem deck   | Four stratagem cards per page, after the datasheets. Its pages back onto each other.                       |
+| Full datasheets  | Off by default: a wargear page after each unit's card, with everything else it could take. See below.      |
+| Cover            | Off by default: a first page with the faction and your list's details, the army rules on its back.         |
+| Army rules card  | The army rule, detachment rules and enhancements taken, on the first card.                                 |
+| Rules reference  | Every core ability and weapon keyword the cards name, in full, at the end. Its pages back onto each other. |
+| Number repeats   | Units that share a name become #1, #2, #3, easy to call out mid-game.                                      |
+| Binding margin   | None (the default), Left or Top: room for a spiral or rings on that edge. See below.                       |
+| Paper            | A5 (the default), or A4 with two cards to each page, four to a sheet double-sided. See below.              |
+| Printer friendly | Off by default: black on white, with no colour, dark backgrounds or fades, to save ink. See below.         |
 
 With a binding margin, each card keeps its size and its place on the page, and
 gets 5 mm more padding inside along the bound edge. The faction-coloured header
@@ -115,9 +116,19 @@ take gets none. Wargear too long for one page carries on over the next
 ("Wargear · 2 of 3"), spread evenly; a page that still spills on screen gets
 another.
 
-A4 puts two A5 pages on each sheet, one above the other, for cutting in half.
-Double-sided, each card's back prints right behind it, so the cut cards are the
-same as A5 ones, binding margin and facing leaders included.
+A4 puts two cards on each page, one above the other, and double-sided runs on
+to the back: four cards to a sheet, with no blank backs. A unit and its leader
+share a page whenever they can, the unit on top, so Leaders offers Own card or
+Same page there. When a unit with a leader would start at the bottom of a
+page, a later unit on its own moves up to fill that half; only if none fits
+does it stay blank. A left binding pads both halves of a page; a top one only
+the half along the bound edge.
+
+Printer friendly prints every card black on white, on screen as on paper: the
+coloured header bands, the dark keyword band, the section bars and the
+hatching go, and a rule marks where each was. Stat boxes, the invulnerable save
+and the stratagem cost get an outline, the faint emblems behind headers are
+left out, and a cover image prints in grey without its fade.
 
 The cover shows the faction's name and emblem on its colour. When it's on, a
 panel below the options sets the rest, each part optional: the list's name (the
@@ -373,6 +384,7 @@ pnpm card-check   # with `pnpm dev` running: every fixture list, phone and deskt
 pnpm data-check   # every faction's compiled data, in seconds
 pnpm card-check --all   # with `pnpm dev` running: everything the data can show, rendered
 pnpm card-check --full  # the same checks with full datasheets
+pnpm card-check --mono  # the same checks printer friendly
 pnpm data-drift   # where the data and Wahapedia disagree, and what's new
 ```
 

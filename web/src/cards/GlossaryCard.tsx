@@ -49,7 +49,7 @@ export function GlossaryCard({
               Rules reference
             </h2>
           </div>
-          <Emblem className="h-[24mm] w-[24mm] shrink-0 text-white/25" />
+          <Emblem watermark className="h-[24mm] w-[24mm] shrink-0 text-white/25" />
         </div>
       }
     >

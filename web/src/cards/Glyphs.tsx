@@ -45,15 +45,20 @@ export function BladesIcon({ className }: { className?: string }) {
 export function Emblem({
   className,
   strokeWidth = 1.5,
+  watermark = false,
 }: {
   className?: string;
   strokeWidth?: number;
+  /** A faint emblem behind a header's text, left out of printer-friendly prints. */
+  watermark?: boolean;
 }) {
+  const ink = watermark ? "watermark" : "emblem";
   const icon = useContext(FactionIconContext);
   if (icon) {
     const mask = `url("${icon}") center / contain no-repeat`;
     return (
       <span
+        data-ink={ink}
         className={`inline-block bg-current ${className ?? ""}`}
         style={{ mask, WebkitMask: mask }}
         aria-hidden
@@ -62,6 +67,7 @@ export function Emblem({
   }
   return (
     <svg
+      data-ink={ink}
       viewBox="0 0 48 48"
       className={className}
       fill="none"

@@ -139,6 +139,73 @@
     outline: none;
   }
 
+  /*
+ * Printer friendly: every card black on white, on screen as on paper. Fills,
+ * hatching and fades go; the bands and bars a fill marked out keep a rule
+ * instead, boxes get an outline, and faint watermark emblems are left out.
+ * Card parts carry a data-ink tag for what needs more than black on white.
+ */
+  .ink-mono .print-page > div {
+    background-color: #fff !important;
+  }
+
+  .ink-mono article,
+  .ink-mono article * {
+    color: #000 !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+
+  .ink-mono article {
+    --accent: #000 !important;
+  }
+
+  .ink-mono [class*="border-white"] {
+    border-color: #000 !important;
+  }
+
+  .ink-mono [data-ink="band"] {
+    border-bottom: 0.4mm solid #000;
+  }
+
+  .ink-mono [data-ink="footer"] {
+    border-top: 0.4mm solid #000;
+  }
+
+  .ink-mono [data-ink="bar"] {
+    border-bottom: 0.3mm solid #000;
+  }
+
+  .ink-mono [data-ink="box"] {
+    border: 0.3mm solid #000 !important;
+    background-color: #fff !important;
+  }
+
+  /* The faction emblem is drawn as a mask over its own colour. */
+  .ink-mono span[data-ink="emblem"] {
+    background-color: currentColor !important;
+  }
+
+  .ink-mono [data-ink="watermark"] {
+    display: none !important;
+  }
+
+  /* The shield is filled with its own text colour, which the rule above makes black. */
+  .ink-mono [data-ink="shield"] > svg path {
+    fill: #fff !important;
+    stroke: #000;
+    stroke-width: 1.2;
+  }
+
+  /* The words run 10 mm into the image, where the fade used to clear them: it starts after. */
+  .ink-mono [data-ink="cover-image"] {
+    mask-image: none !important;
+    -webkit-mask-image: none !important;
+    clip-path: inset(0 0 0 14mm);
+    filter: grayscale(1);
+  }
+
   @media print {
     .rule-term {
       text-decoration: none;

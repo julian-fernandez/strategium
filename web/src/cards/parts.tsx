@@ -48,6 +48,7 @@ export function StatBadges({
                 <span className={`${label} font-condensed font-bold text-white/90`}>{title}</span>
               ) : null}
               <span
+                data-ink="box"
                 className={`${box} flex items-center justify-center rounded-[1.2mm] bg-white font-condensed font-extrabold text-[#2b2b29]`}
               >
                 {line[key] || "–"}
@@ -72,7 +73,7 @@ function InvulnShield({ value, size }: { value: string; size: "full" | "small" }
     size === "full" ? "h-[8.5mm] w-[8mm] text-[10pt]" : "h-[6mm] w-[5.6mm] text-[7.5pt]";
   return (
     <div className="flex items-center gap-[1mm]">
-      <span className={`relative flex items-center justify-center ${shield}`}>
+      <span data-ink="shield" className={`relative flex items-center justify-center ${shield}`}>
         <ShieldShape className="absolute inset-0 h-full w-full text-white" />
         <span className="relative font-condensed font-extrabold text-[#2b2b29]">{value}</span>
       </span>
@@ -99,7 +100,10 @@ export function SectionBar({
   columns?: string[];
 }) {
   return (
-    <div className="flex items-center bg-card-bar px-[1.6mm] py-[0.7mm] font-condensed text-[1.05em] font-bold uppercase tracking-[0.04em] text-white">
+    <div
+      data-ink="bar"
+      className="flex items-center bg-card-bar px-[1.6mm] py-[0.7mm] font-condensed text-[1.05em] font-bold uppercase tracking-[0.04em] text-white"
+    >
       {icon ? <span className="mr-[1.2mm] h-[1.1em] w-[1.1em]">{icon}</span> : null}
       <span className="flex-1">{title}</span>
       {columns?.map((column, index) => (

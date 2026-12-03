@@ -57,6 +57,7 @@ export function StratagemCard({
       }
     >
       <header
+        data-ink="band"
         className="flex shrink-0 items-center gap-[2mm] text-white"
         style={{
           backgroundColor: band,
@@ -80,7 +81,10 @@ export function StratagemCard({
             {stratagem.detachment || "Core"} · {stratagem.phase} · {stratagem.turn}
           </p>
         </div>
-        <span className="flex h-[7.5mm] w-[7.5mm] rotate-45 items-center justify-center bg-white">
+        <span
+          data-ink="box"
+          className="flex h-[7.5mm] w-[7.5mm] rotate-45 items-center justify-center bg-white"
+        >
           <span className="-rotate-45 font-condensed text-[8pt] font-extrabold leading-none text-[#2b2b29]">
             {stratagem.cp}
             <span className="text-[5pt]">CP</span>
